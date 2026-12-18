@@ -24,13 +24,13 @@ GRID = dict(
 )
 
 
-def fname(config, d, n, seed):
-    return DATA / f"{config}_d{d}_n{n}_s{seed}.npz"
+def fname(config, d, n, seed, data=None):
+    return (data or DATA) / f"{config}_d{d}_n{n}_s{seed}.npz"
 
 
 def job(args):
-    config, d, n, seed = args
-    f = fname(config, d, n, seed)
+    config, d, n, seed, data = args
+    f = fname(config, d, n, seed, data)
     if f.exists():
         return (args, "cached", 0.0)
     import exdbn_bridge as eb
@@ -46,14 +46,19 @@ def job(args):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--tuning", action="store_true",
+                    help="the tuning instances (ER3-p1, d in {10, 20}, seeds 100-104) in data_tuning/")
     a = ap.parse_args()
+    if a.tuning:
+        DATA = HERE / "data_tuning"
+        GRID = dict(configs=["ER3-p1"], d=[10, 20], n=[250, 1000], seeds=list(range(100, 105)))
     DATA.mkdir(exist_ok=True)
-    tasks = list(itertools.product(GRID["configs"], GRID["d"], GRID["n"], GRID["seeds"]))
+    tasks = [t + (DATA,) for t in itertools.product(GRID["configs"], GRID["d"], GRID["n"], GRID["seeds"])]
     # biggest first for load balancing
     tasks.sort(key=lambda t: -t[1] * t[2])
     log = {}
     with Pool(a.jobs) as pool:
         for args, status, dt in pool.imap_unordered(job, tasks):
             print(args, status, f"{dt:.1f}s", flush=True)
-            log["_".join(map(str, args))] = status
+            log["_".join(map(str, args[:4]))] = status
     (DATA / "generation_log.json").write_text(json.dumps(log, indent=1))

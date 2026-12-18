@@ -68,6 +68,15 @@ class FedDBNConfig:
     momentum: float = 0.95           # Nesterov momentum for local steps (reset every round)
     max_staleness: int = 0           # bounded-delay asynchrony: client k starts from the model
                                      # broadcast s_k ~ U{0..max_staleness} rounds ago
+    participation: float = 1.0       # probability that a client's update reaches the server in a
+                                     # round (worker failures, as in STRATA2.0); the server averages
+                                     # the updates that arrive.  1.0 = every client, every round.
+    failure_burst: float = 1.0       # mean length (rounds) of a worker's outage: 1 = independent
+                                     # failures in every round; > 1 = a two-state Markov chain per
+                                     # worker with stationary availability `participation`
+    fixed_order: Optional[Sequence[int]] = None  # if given, no projection: every round uses the mask
+                                     # of this order (e.g. the true one, to isolate the cost of
+                                     # learning the order from that of the first-order optimiser)
     seed: int = 0
 
 
@@ -149,12 +158,21 @@ def fit_feddbn(clients: Sequence[Client], d: int, p: int, cfg: FedDBNConfig) -> 
 
     M0 = torch.ones(m, d, dtype=torch.float64)
     M0[:d, :d] -= torch.eye(d, dtype=torch.float64)
+    if cfg.fixed_order is not None:
+        fixed = torch.as_tensor(np.asarray(cfg.fixed_order), dtype=torch.long)
+        M0[:d] = order_mask(fixed, d).to(torch.float64)
     Theta = torch.zeros(m, d, dtype=torch.float64)
 
     t_seq = t_par = 0.0
     rounds = 0
     rng = np.random.default_rng(cfg.seed)
     broadcasts = []  # last (Theta, mask) pairs sent by the server, for the asynchronous variant
+    updates_received = [0]
+    bursty = cfg.participation < 1.0 and cfg.failure_burst > 1.0
+    if bursty:  # two-state Markov chain per worker: up -> down w.p. b, down -> up w.p. a
+        a_up = 1.0 / cfg.failure_burst
+        b_down = min(1.0, a_up * (1.0 - cfg.participation) / cfg.participation)
+        up = rng.random(len(clients)) < cfg.participation
 
     def fed_round(Theta, mask):
         nonlocal t_seq, t_par, rounds
@@ -162,7 +180,17 @@ def fit_feddbn(clients: Sequence[Client], d: int, p: int, cfg: FedDBNConfig) -> 
         del broadcasts[:-(cfg.max_staleness + 1)]
         new = torch.zeros_like(Theta)
         slowest = 0.0
+        arrived = 0.0
+        if bursty:
+            u = rng.random(len(clients))
+            for k in range(len(clients)):
+                up[k] = (u[k] >= b_down) if up[k] else (u[k] < a_up)
         for k, c in enumerate(clients):
+            if bursty:
+                if not up[k]:
+                    continue  # this worker is in an outage; its update never arrives
+            elif cfg.participation < 1.0 and rng.random() >= cfg.participation:
+                continue  # this worker failed in this round; its update never arrives
             s = int(rng.integers(0, len(broadcasts))) if cfg.max_staleness > 0 else 0
             base, base_mask = broadcasts[-1 - s]
             t0 = time.perf_counter()
@@ -172,8 +200,14 @@ def fit_feddbn(clients: Sequence[Client], d: int, p: int, cfg: FedDBNConfig) -> 
             t_seq += dt
             slowest = max(slowest, dt)
             new += w[k] * Th_k
+            arrived += w[k]
+            updates_received[0] += 1
         t_par += slowest
         rounds += 1
+        if cfg.participation < 1.0:
+            if arrived == 0.0:
+                return Theta * mask  # no update arrived: keep the current model
+            new = new / arrived
         return new * mask  # stale updates may violate the current order; re-project
 
     best = (np.inf, None, None)
@@ -182,9 +216,12 @@ def fit_feddbn(clients: Sequence[Client], d: int, p: int, cfg: FedDBNConfig) -> 
         for _ in range(cfg.rounds_unconstrained):
             Theta = fed_round(Theta, M0)
         t0 = time.perf_counter()
-        order = projection_order(Theta[:d].detach().clone())
         M = M0.clone()
-        M[:d] = order_mask(order, d).to(torch.float64)
+        if cfg.fixed_order is not None:
+            order = fixed.clone()
+        else:
+            order = projection_order(Theta[:d].detach().clone())
+            M[:d] = order_mask(order, d).to(torch.float64)
         Theta = Theta * M
         dt = time.perf_counter() - t0
         t_seq += dt
@@ -203,7 +240,7 @@ def fit_feddbn(clients: Sequence[Client], d: int, p: int, cfg: FedDBNConfig) -> 
     Th = Theta.numpy()
     W = Th[:d].copy()
     A = [Th[d + k * d: d + (k + 1) * d].copy() for k in range(p)]
-    floats = 2 * len(clients) * rounds * m * d
+    floats = (len(clients) * rounds + updates_received[0]) * m * d  # broadcasts + arrived updates
     return FedDBNResult(W=W, A=A, order=order.numpy(), loss_history=loss_history, rounds=rounds,
                         floats_communicated=floats, time_sequential=t_seq, time_parallel=t_par,
                         time_setup=0.0, history=history)
