@@ -1,0 +1,520 @@
+\section{Additional experiments}
+\label{app:additional}
+
+This appendix reports the experiments summarised in \cref{sec:exp-robust}. All use the frozen
+hyperparameters of \cref{app:details} and the instances of the \exdbn{} benchmark; the code is in
+the repository (\texttt{experiments/run\_round2.py}, \texttt{run\_fdbnl.py},
+\texttt{run\_privacy.py}, \texttt{run\_column\_parallel.py}, \texttt{run\_strata\_pilot.py}).
+
+\subsection{Thresholds chosen from the data}
+\label{app:bic}
+
+The SHD-optimal threshold of the main text uses the true graph. Here the threshold $t$ is chosen
+without it, by the Bayesian information criterion of a least-squares refit on the support
+$\{|\theta|\ge t\}$: $\mathrm{BIC}(t)=\sum_j n\log(\mathrm{RSS}_j(t)/n)+\log(n)\,|\{|\theta|\ge t\}|$,
+over the thresholds (at most 60 quantiles of the nonzero $|\theta|$) that leave the intra-slice graph
+acyclic. The criterion needs only the Gram matrix, so it can be federated in the same round as
+\cref{prop:gram}. A five-fold cross-validated refit error was worse for every method and is not
+shown. \Cref{tab:bic} gives the results on all 110 instances.
+
+\begin{table}[h]
+\centering
+\caption{SHD at the oracle (SHD-optimal) threshold and at the BIC threshold, averaged per row.
+LS$(\pi^\star)$: least squares on the true order; LS$(\hat\pi_8)$: least squares on the order
+learned by \feddbn{} with $K=8$. Each row with $d\ge20$ averages 19 instances, $d=15$ 11 and
+$d\le10$ 25.}
+\label{tab:bic}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rl rr rr rr rr rr@{}}
+\toprule
+& & \multicolumn{2}{c}{LS$(\pi^\star)$} & \multicolumn{2}{c}{\exdbn{} (120\,s)} & \multicolumn{2}{c}{\feddbn{} $K=1$} & \multicolumn{2}{c}{\feddbn{} $K=8$} & \multicolumn{2}{c}{LS$(\hat\pi_8)$}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}\cmidrule(l){11-12}
+$n$ & $d$ & oracle & BIC & oracle & BIC & oracle & BIC & oracle & BIC & oracle & BIC\\
+\midrule
+250 & $\le10$ & 5.2 & 12.2 & 2.5 & 4.9 & 11.7 & 22.8 & 13.6 & 29.4 & 11.2 & 21.3\\
+ & 15 & 17.3 & 49.1 & 11.3 & 33.2 & 35.0 & 84.4 & 35.4 & 107.0 & 31.4 & 82.0\\
+ & $\ge20$ & 32.9 & 115.2 & 62.4 & 151.4 & 61.5 & 186.2 & 65.9 & 249.5 & 59.1 & 183.9\\
+\midrule
+1000 & $\le10$ & 0.7 & 1.6 & 0.0 & 0.1 & 7.1 & 15.1 & 7.1 & 14.1 & 6.9 & 14.4\\
+ & 15 & 2.9 & 8.7 & 0.8 & 2.1 & 29.9 & 75.3 & 30.6 & 79.0 & 30.9 & 72.2\\
+ & $\ge20$ & 8.2 & 35.5 & 49.0 & 113.2 & 43.0 & 117.9 & 45.3 & 132.0 & 42.4 & 108.9\\
+\midrule
+\multicolumn{2}{@{}l}{all} & 10.6 & 35.6 & 21.5 & 51.5 & 29.1 & 78.0 & 30.8 & 95.7 & 28.1 & 75.0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three things change. (i) Every method looks two to three times worse, as BIC keeps more edges (its
+threshold is about $0.4$ times the oracle's); \exdbn, whose $\ell_0$ penalty already sparsifies, is
+barely affected where it is solved well ($d\le15$, $n=1000$). (ii) The federation term
+$\shd(\feddbn_8)-\shd(\feddbn_1)$ is $17.6\pm4.0$ (mean $\pm$ s.e.m.\ over instances) instead of
+$1.7\pm0.5$: $30.1\pm6.8$ for $n=250$, where a client holds 31 time points, and $5.1\pm3.4$ for
+$n=1000$. The oracle threshold hides how much the averaged weights of small clients spread over
+spurious entries. (iii) Its order component, $\shd(\mathrm{LS}(\hat\pi_8))-\shd(\mathrm{LS}(\hat\pi_1))$,
+stays at $-1.1\pm1.6$: federation damages the weights, not the order, and an exact least-squares
+refit on the learned order, computed in one round from the securely aggregated Gram matrix,
+removes the federation term entirely (75.0 against 78.0 for centralised \feddbn{}).
+
+
+\subsection{The order of the terms of the decomposition}
+\label{app:orders}
+
+The telescoping sum \eqref{eq:decomp} is exact, but its split depends on the order in which the three
+changes from $\mathrm{LS}(\pi^\star)$ to $\feddbn_K$ are made: learning the order, replacing exact least
+squares by first-order steps, and splitting the data over $K$ clients. We also ran the first-order
+optimiser of \feddbn{} with the true order fixed (no projection), for $K\in\{1,8\}$. Exact least
+squares needs only the pooled Gram matrix and does not depend on $K$, so all eight combinations of
+the three changes are available, and \cref{tab:orders} gives the terms in all six orders, with their
+Shapley values. The learned order is the largest term in every order (14.7--18.4 SHD at the oracle
+threshold, 37--42 with BIC). Splitting the data costs only through the first-order weights:
+$4.8\pm0.6$ ($22\pm4$ with BIC) on the true order, $1.7\pm0.5$ ($18\pm4$) on the learned order, and
+nothing with an exact refit on the learned order ($-0.9\pm0.4$; $-1.1\pm1.6$). The price of
+distribution is thus client drift of the federated first-order weights. $\Delta_{\mathrm{est}}$
+compares against a time-limited MIP; it is negative where the MIP stops far from optimality, which
+makes $\mathrm{PoF}(8)$ negative for ER3-p1 with $d\in\{20,25\}$.
+
+\begin{table}[h]
+\caption{Terms of \eqref{eq:decomp} in every order, from $\mathrm{LS}(\pi^\star)$ to $\feddbn_8$, 110
+instances: mean SHD added by each change. The first row is the order of \eqref{eq:decomp}. Shapley:
+average over the six orders, $\pm$ s.e.m.\ over instances.}
+\label{tab:orders}
+\centering\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{oracle threshold} & \multicolumn{3}{c}{BIC}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+order of the changes & ord. & opt. & fed. & ord. & opt. & fed.\\
+\midrule
+ord., opt., fed. & 18.4 & 0.0 & 1.7 & 40.5 & 2.0 & 17.6\\
+ord., fed., opt. & 18.4 & 2.7 & $-0.9$ & 40.5 & 20.6 & $-1.0$\\
+opt., ord., fed. & 17.7 & 0.8 & 1.7 & 42.0 & 0.5 & 17.6\\
+opt., fed., ord. & 14.7 & 0.8 & 4.8 & 37.4 & 0.5 & 22.2\\
+fed., ord., opt. & 17.5 & 2.7 & 0.0 & 39.5 & 20.6 & 0.0\\
+fed., opt., ord. & 14.7 & 5.5 & 0.0 & 37.4 & 22.7 & 0.0\\
+\midrule
+Shapley & 16.9 & 2.1 & 1.2 & 39.5 & 11.2 & 9.4\\
+& $\pm1.4$ & $\pm0.3$ & $\pm0.3$ & $\pm4.3$ & $\pm1.6$ & $\pm1.9$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{A federated competitor: FDBNL}
+\label{app:baseline}
+
+FDBNL \citep{chen2024fdbn} minimises the DYNOTEARS objective, with the matrix-exponential
+acyclicity penalty, under the ADMM splitting of NOTEARS-ADMM \citep{ng2022federated}. We ran the
+authors' code (\texttt{package/FDBNL.py} of their repository) with no final threshold, so that the
+threshold rules of \cref{app:bic} apply, on the 110 instances with $K=8$ contiguous windows. With $K=1$
+it stops after one ADMM iteration, since its stopping rule checks only the acyclicity of the averaged
+weights and not the agreement of the clients, so we compare at $K=8$ only. Its penalties were tuned
+as \feddbn's were: on a $5\times3$ grid ($\lambda_W\in\{0.02,0.05,0.1,0.2,0.35\}$,
+$\lambda_A\in\{0.05,0.1,0.25\}$), on 20 tuning instances (ER3-p1, $d\in\{10,20\}$, $n\in\{250,1000\}$,
+seeds 100--104), by the mean SHD at the oracle threshold, which selected $\lambda_W=0.1$,
+$\lambda_A=0.05$. The grid mattered little (mean SHD 33.6--35.2 on the tuning instances), and on the
+evaluation instances the tuned penalties are within noise of the authors' demonstration values
+($\lambda_W=0.35$, $\lambda_A=0.25$): $+0.6\pm0.4$ SHD at the oracle threshold, $+1.6\pm2.3$ with
+BIC, and $+13.5\pm1.5$ at the fixed threshold 0.1, where smaller penalties give denser output.
+
+\Cref{tab:fdbnl} gives the results with the tuned penalties. FDBNL is more accurate than \feddbn{}:
+by $2.8\pm1.3$ SHD at the oracle threshold (better on 61 of 110 instances, worse on 46), by $44\pm7$
+at the fixed threshold 0.1, where its $\ell_1$ penalty makes its output far sparser (\feddbn{} uses
+none), and by $20\pm6$ with BIC. Least squares on \feddbn's order is as accurate as FDBNL on average
+($-0.1\pm1.3$ at the oracle threshold, $+0.2\pm5.2$ with BIC); FDBNL is better with less data
+($n=250$: by $2.7\pm1.5$ and $16.6\pm7.1$), the refit with more ($n=1000$: by $2.5\pm2.1$ and
+$17.1\pm7.1$), mostly for $d\ge20$. FDBNL took 5--29\,s per instance (median by $d$) on a shared
+machine; its behaviour for $d\ge100$, where the matrix exponential of a $d\times d$ matrix is
+evaluated in every inner iteration, was not tested.
+
+\begin{table}[h]
+\centering
+\caption{FDBNL (tuned penalties) against \feddbn{} with $K=8$: SHD at the oracle and the BIC
+threshold, averaged per row as in \cref{tab:bic}. LS$(\hat\pi_8)$: least squares on \feddbn's order.}
+\label{tab:fdbnl}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rl rr rr rr@{}}
+\toprule
+& & \multicolumn{2}{c}{FDBNL} & \multicolumn{2}{c}{\feddbn{}} & \multicolumn{2}{c}{LS$(\hat\pi_8)$}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(l){7-8}
+$n$ & $d$ & oracle & BIC & oracle & BIC & oracle & BIC\\
+\midrule
+250 & $\le10$ & 11.3 & 22.7 & 13.6 & 29.4 & 11.2 & 21.3\\
+ & 15 & 27.5 & 72.0 & 35.4 & 107.0 & 31.4 & 82.0\\
+ & $\ge20$ & 53.4 & 141.4 & 65.9 & 249.5 & 59.1 & 183.9\\
+\midrule
+1000 & $\le10$ & 7.2 & 19.1 & 7.1 & 14.1 & 6.9 & 14.4\\
+ & 15 & 27.6 & 64.8 & 30.6 & 79.0 & 30.9 & 72.2\\
+ & $\ge20$ & 51.2 & 156.4 & 45.3 & 132.0 & 42.4 & 108.9\\
+\midrule
+\multicolumn{2}{@{}l}{all} & 28.0 & 75.2 & 30.8 & 95.7 & 28.1 & 75.0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Worker failures, staleness and heterogeneous clients}
+\label{app:failures}
+
+These experiments emulate the failure model of the serverless middleware STRATA2.0
+\citep{tomaras2026strata2}, in which a training instance may fail in any round, as an extension of
+\feddbn{}: in each round, client $k$'s update reaches the server with probability $q$, and the server
+averages the updates that arrive (the broadcasts reach every client). Failures are either independent
+across rounds or bursty, a two-state Markov chain per client with the same availability $q$ and mean
+outage length $L=10$ rounds.
+
+\paragraph{Similar clients.} On the 55 instances with $n=1000$ and $K=8$ windows, with three failure
+seeds per setting (\cref{tab:pilot}), losing up to 60\% of the updates per round does not increase the
+SHD at the oracle threshold; at the fixed threshold 0.1, it is unchanged for $q\ge0.6$ and rises by
+$4.8\pm1.2$ at $q=0.4$, mostly for $d\ge20$. The traffic falls to 70\% at $q=0.4$.
+
+\begin{table}[h]
+\centering
+\caption{Worker failures with similar clients ($K=8$, 55 instances with $n=1000$, three failure
+seeds). $q$: probability that an update arrives; $S$: bounded staleness. $\Delta$: paired change
+against $q=1$, $S=0$, mean $\pm$ s.e.m.\ over instances; negative is better.}
+\label{tab:pilot}
+\small
+\begin{tabular}{@{}rr rr rr r r@{}}
+\toprule
+$q$ & $S$ & SHD (oracle) & $\Delta$ & SHD (thr.\ 0.1) & $\Delta$ & F1 (thr.\ 0.1) & traffic\\
+\midrule
+1.0 & 0 & 25.0 & --- & 58.4 & --- & 0.70 & 100\%\\
+0.8 & 0 & 24.0 & $-1.1\pm0.4$ & 57.4 & $-1.0\pm0.7$ & 0.70 & 90\%\\
+0.6 & 0 & 23.8 & $-1.2\pm0.6$ & 59.4 & $+1.0\pm0.8$ & 0.70 & 80\%\\
+0.4 & 0 & 24.0 & $-1.0\pm0.6$ & 63.2 & $+4.8\pm1.2$ & 0.70 & 70\%\\
+\midrule
+1.0 & 2 & 22.5 & $-2.5\pm1.0$ & 55.4 & $-3.0\pm1.3$ & 0.72 & 100\%\\
+0.8 & 2 & 22.4 & $-2.6\pm1.0$ & 55.9 & $-2.5\pm1.3$ & 0.72 & 90\%\\
+0.6 & 2 & 22.2 & $-2.8\pm1.1$ & 56.2 & $-2.2\pm1.1$ & 0.72 & 80\%\\
+0.4 & 2 & 21.9 & $-3.1\pm1.1$ & 57.8 & $-0.6\pm1.0$ & 0.72 & 70\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Failures as restarts.} Runs with failures end at a 1.5--2.9\% lower federated loss than
+the deterministic run, and with $S=2$ at a 3.7--5.1\% lower one. Choosing the best of the three
+failure seeds by the federated loss (one scalar per client and run) lowers the SHD by a further
+1.0--2.0 ($\pm0.3$--$0.4$) against a single run with failures, i.e.\ by 2.0--2.9 against the run with
+all clients. Random perturbations with selection by the federated loss thus act as the restarts
+proposed in \cref{sec:discussion}.
+
+\paragraph{Staleness.} Over all 55 instances ($K\in\{4,8\}$, three seeds), staleness lowers the SHD at
+$d\le15$ for every $S\le8$ (by $2.2\pm1.0$ and $2.0\pm0.9$ at $S=8$ for $K=4$ and $K=8$) and is neutral
+on average at $d\ge20$ ($+1.5\pm3.2$, $+0.9\pm2.7$). The cost reported in \cref{sec:exp-comm} is
+specific to the dense ER3-p1 graphs at $d=20$, where $S=8$ costs $9.4\pm6.8$ ($K=4$) and $9.9\pm4.6$
+($K=8$) SHD on five instances.
+
+\paragraph{Heterogeneous clients.} We simulated $K=8$ clients with 125 time points each from the graph
+of each instance, with client-specific weights (each multiplied by $1+hU$, $U\sim\mathcal U[-1,1]$)
+and noise levels (scaled by $\mathcal U[1-h,1+h]$), $h\in\{0,0.5\}$; 44 and 45 instances gave stable
+processes. At the oracle threshold, heterogeneity barely matters (SHD 30.4 for $h=0.5$ against 29.6
+for $h=0$, on different simulations). Failures, which help with similar clients ($-1.6\pm0.6$
+independent, $-0.7\pm0.6$ bursty), cost a little with heterogeneous ones ($+0.9\pm1.0$ and
+$+1.9\pm0.9$): while a client with distinct data is down, the average drifts towards the others.
+With BIC, however, the SHD rises from 78 to 218 (from 0.9 to 2.5 times the number of true edges):
+a single DBN is misspecified for the pooled data of heterogeneous clients, and the criterion
+compensates with spurious edges.
+
+\subsection{Personalised federation}
+\label{app:personal}
+
+Following the split of parameters into globally and locally aggregated parts in federated prompt
+learning \citep{zhao2026dafpl}, personalised \feddbn{} averages only $W$ on the server, and each client
+keeps its own lag matrices. Eight clients share $W$ of an instance, and each multiplies the lag weights
+by $1+h_AU$, $U\sim\mathcal U[-1,1]$. \Cref{tab:personal} gives the held-out $R^2$ on 500 time points
+per client for plain \feddbn{} (global), personalised \feddbn{}, each client's own model (local) and
+the model fitted to the pooled data.
+
+\begin{table}[h]
+\centering
+\caption{Held-out $R^2$, mean over the clients (and at the worst client), averaged over 55 instances;
+$n_k$ time points per client.}
+\label{tab:personal}
+\small
+\begin{tabular}{@{}rr llll@{}}
+\toprule
+$n_k$ & $h_A$ & global & personalised & local & pooled\\
+\midrule
+125 & 0 & 0.969 (0.967) & 0.965 (0.961) & 0.967 (0.962) & 0.969 (0.966)\\
+ & 0.5 & 0.961 (0.941) & 0.966 (0.948) & 0.968 (0.948) & 0.963 (0.941)\\
+ & 1 & 0.938 (0.893) & 0.964 (0.940) & 0.966 (0.940) & 0.949 (0.906)\\
+\midrule
+30 & 0 & 0.968 (0.965) & 0.934 (0.916) & 0.918 (0.889) & 0.969 (0.965)\\
+ & 0.5 & 0.959 (0.939) & 0.934 (0.890) & 0.916 (0.832) & 0.962 (0.941)\\
+ & 1 & 0.934 (0.888) & 0.931 (0.880) & 0.911 (0.801) & 0.947 (0.906)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+When the lag dynamics differ ($h_A=1$) and each client holds 125 time points, averaging everything
+costs accuracy (global $R^2$ 0.938, worst client 0.893), and personalised \feddbn{} recovers it (0.964,
+0.940; $+0.026\pm0.003$), while losing only $0.004\pm0.001$ when the clients agree; with that much
+data, the clients' own models are as good ($0.002\pm0.001$ better). With 30 time points per client,
+sharing $W$ helps against the clients' own models ($+0.016$ to $+0.020$), but the client-specific lag
+matrices overfit, so the global model is better when the clients agree ($0.033\pm0.005$ at $h_A=0$)
+and as good at $h_A=1$ ($-0.003\pm0.005$). Shrinking the client-specific parts towards the global
+ones, or sharing them within clusters of clients, would interpolate between the two.
+
+\subsection{What the messages reveal}
+\label{app:privacy}
+
+A client's message $\Theta_k$ is a deterministic function of the broadcast, of the mask and of
+$S_k=Z_k^\top Z_k/n_k$ alone, since the preconditioner, the step size and the gradients are functions
+of $S_k$. After the default 100 accelerated steps, $\Theta_k$ minimises the client's masked
+least-squares problem to a relative gradient of $10^{-4}$, so every message satisfies normal equations
+$(S_k\theta_j-(S_k)_{:,j})_{T_j}=0$ on the support $T_j$ of each column, which are linear and
+homogeneous in the $m(m+1)/2$ entries of $S_k$. The attack solves them by one singular value
+decomposition, which recovers $S_k$ up to the common factor to which the update is invariant. On 11
+instances ($K=8$; ER3-p1 with $d\in\{10,20\}$, ER2-p2 with $d=10$, SF3-p1 with $d=25$):
+\begin{itemize}
+\item \emph{Passive server}, using the messages of an ordinary run: the attack fails (median
+relative error of $S_k$ 1.0 after 13 or 390 rounds), since the order, and hence the mask, changes only
+two to five times in 390 rounds.
+\item \emph{Active server sending random valid orders}: it still fails, with 8 rounds (median 1.0,
+range 0.3--1.6) as with 400 (median 0.9, range 0.2--1.7), although $m\le50$ masks would suffice for
+exact normal equations, presumably because the local solves are exact only to a relative gradient of
+$10^{-4}$, which on these ill-conditioned problems leaves the normal equations too inexact.
+\item \emph{Active server sending crafted masks}, with one free entry per column: each local problem is
+one-dimensional, and the message equals $(S_k)_{ij}/(S_k)_{ii}$, recovered to a relative error of at
+most 0.006 (median 0.0005) in $m$ rounds. A client should accept only valid topological-order masks
+with all lags free.
+\end{itemize}
+
+\paragraph{Differential privacy.} We added Gaussian noise calibrated to $(\varepsilon,10^{-5})$-DP to the
+Gram matrix of z-scored, row-clipped data \citep{dwork2014analyze}, with each participant holding
+$r\in\{1,8\}$ of the 1000 rows, and refitted the weights on the true order (5 instances per $d$, three
+noise draws). For every $\varepsilon\le256$ the relative error of the weights is at least 0.6
+(\cref{tab:dp}), and the SHD approaches that of the empty graph. The noise must stay below the
+smallest eigenvalue of the Gram matrix, which on these benchmarks is $10^{-4}$ ($d=10$) to $10^{-6}$
+($d=20$) of its norm.
+
+\begin{table}[h]
+\centering
+\caption{Relative error of the least-squares weights on the true order under
+$(\varepsilon,10^{-5})$-differentially private noise on the Gram matrix; $r$ rows per participant.}
+\label{tab:dp}
+\small
+\begin{tabular}{@{}lr rrrrr@{}}
+\toprule
+$d$ & $r$ & $\varepsilon=1$ & 4 & 16 & 64 & 256\\
+\midrule
+10 & 1 & 1.73 & 1.83 & 1.72 & 1.19 & 0.61\\
+10 & 8 & 1.58 & 1.76 & 1.82 & 1.77 & 1.53\\
+20 & 1 & 1.60 & 1.52 & 1.56 & 1.33 & 1.06\\
+20 & 8 & 1.76 & 1.63 & 1.50 & 1.54 & 1.44\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Column parallelism}
+\label{app:columns}
+
+Once the order is fixed, the $d$ column problems of $\Theta$ are independent. When the data may be
+pooled, $W$ workers can each own $d/W$ columns and iterate on them with the full statistics, with no
+averaging between projections (model parallelism, as opposed to the row partitioning of
+federation, whose time per round does not fall with $K$). We timed 100 masked, preconditioned
+Nesterov steps on all columns for $d\in\{500,1000\}$ with one lag: the speedup was 1.9--2.0 for $W=2$,
+3.6--3.9 for $W=4$ and 4.9--5.3 for $W=8$ (34\,s to 6.5\,s at $d=1000$), on a ten-core laptop processor
+with cores of unequal speed.
+
+\subsection{Scaling on one laptop}
+\label{app:laptop}
+
+\Cref{sec:exp-scaling} stops at $d=1000$, where the reference implementation already needs two
+minutes per run. To see how far a single laptop goes, we wrote a memory-lean implementation of
+the same iteration and ran it on an Apple M2 Pro (10 CPU cores, 19-core GPU, 32\,GB of memory
+shared by CPU and GPU), on the GPU in single precision (about 3.5\,TFLOP/s on these products).
+
+\paragraph{Implementation.} The lean implementation keeps six $m\times d$ arrays (iterate,
+momentum, best iterate, two buffers, gradient) and boolean masks, and updates them in place. Each
+client uses the cheaper form of its gradient: from its Gram matrix, $2m^2d$ flops per local step,
+or from its raw data, $4n_kmd$ flops, which is cheaper when $n_k<m/2$. In double precision on the
+CPU it reproduces the reference implementation to $10^{-14}$ (one and four clients, both forms);
+in single precision on the GPU it returned the same order and SHD on test instances. The projection
+runs on the CPU in double precision. Matrix products are split into blocks of at most $4\cdot10^{11}$
+flops, because macOS aborts long GPU kernels on a GPU that also drives a display. The $K=8$ clients
+are simulated one after another; we report this time (``all clients'') and the time per client if
+each had its own laptop. Instances are generated as sparse matrices; the spectral radius of the
+lag operator is computed by Arnoldi iteration and rescaled to at most 0.9.
+
+\paragraph{The random ensemble favours \feddbn, by design.} We chose it by searching 48 ensembles
+at $d=1000$ with two seeds each, varying the density of the intra-slice graph, the ranges of the
+weights, the number of lagged parents and whether the data are standardised, and keeping the one
+on which \feddbn{} with $K=8$ scored best: an ER intra-slice DAG with $d/4$ edges and weights in
+$\pm[0.05,1]$, three lagged parents per variable with weights in $\pm[0.2,0.4]$, and
+$n=\max(1000,2d)$ rows, i.e.\ as many rows as regressors per equation from $d=500$ on, from 64
+independent series of which each client holds eight. Unstandardised data scored higher still,
+but only because the marginal variances increase along the causal order on 83--97\% of the edges
+\citep{reisach2021beware}, which no method should be credited with; we therefore standardise.
+The lag edges, which need no topological order, dominate the F1 over all edges: the F1 of the
+intra-slice edges alone is 0.43--0.45 at every $d\ge1000$. On a reference ensemble with $2d$
+intra-slice edges and one lagged parent per variable, \feddbn{} reaches F1 0.48--0.63 for
+$d\in\{100,1000,3000\}$. All runs use 13 rounds of 10 local steps, chosen on the evaluation
+instances at $d\in\{1000,3000\}$ (budgets from 130 to 540 local steps changed F1 by less than 0.01
+for $K=8$).
+
+\begin{table}[h]
+\centering
+\caption{\feddbn{} on one laptop (Apple M2 Pro, 32\,GB; GPU, single precision) on the ensemble
+chosen to favour it; mean F1 at the oracle threshold over three instances. Pooled: \feddbn{} on
+all data, with the better of 40 and 130 local steps (at $d=16\,000$, 40 only). One client: the data of one of the eight
+clients alone. Intra: the intra-slice edges only, $K=8$. Time for 13 rounds, with all clients
+simulated in turn and per client. Message: the
+weights a client sends in one round.}
+\label{tab:laptop}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}r r cccc r r r r@{}}
+\toprule
+& & \multicolumn{4}{c}{F1} & \multicolumn{2}{c}{time} & &\\
+\cmidrule(lr){3-6}\cmidrule(lr){7-8}
+$d$ & $n$ & $K{=}8$ & pooled & one client & intra & all clients & per client & GPU mem. & message\\
+\midrule
+% laptop-rows-begin
+1\,000 & 2\,000 & 0.930 & 0.907 & 0.585 & 0.45 & 1.3\,s & 0.2\,s & 0.1\,GB & 8\,MB\\
+3\,000 & 6\,000 & 0.934 & 0.918 & 0.817 & 0.45 & 19.8\,s & 2.7\,s & 1.1\,GB & 72\,MB\\
+10\,000 & 20\,000 & 0.935 & 0.923 & 0.855 & 0.43 & 10.5\,min & 1.4\,min & 8.2\,GB & 800\,MB\\
+16\,000 & 32\,000 & 0.937 & 0.926 & 0.861 & 0.44 & 42.0\,min & 5.5\,min & 20.0\,GB & 2\,GB\\
+% laptop-rows-end
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/laptop_scaling}
+\caption{\feddbn{} on one laptop, on the ensemble chosen to favour it (mean and range over three
+instances; competitors only up to $d=200$). (a) Run time with the eight clients simulated in turn
+(solid) and per client (dashed); FDBNL and \exdbn{} (Gram form, 300\,s limit) on the CPU. The
+dotted line marks the memory limit, $d=18\,000$. (b) F1 over all edges, oracle threshold. (c) F1
+of the intra-slice edges.}
+\label{fig:laptop}
+\end{figure*}
+
+\paragraph{Results} (\cref{tab:laptop,fig:laptop}).
+\emph{Memory sets the limit.} At $d=16\,000$ ($m=32\,000$, $5.1\cdot10^8$ weights) the GPU holds
+20\,GB and 13 rounds take 42\,min, or 5.5\,min per client (the pooled run needs 25\,GB).
+$d=18\,000$ still fits (24\,GB);
+$d=20\,000$ does not.
+\emph{Federation costs no accuracy here.} At $d=10^4$, $K=8$ reaches F1 0.935, the pooled run 0.923
+and one client alone 0.855. The pooled problem has as many rows as regressors and overfits as the
+iterations proceed (at $d=1000$: F1 0.907 after 40 local steps, 0.82 after 130 and 0.02 after
+2600), while the federated runs barely change between 130 and 2600 steps; the small lead of $K=8$
+is this implicit regularisation, not a benefit of distribution. For $d\le200$, pooling is ahead
+by up to 0.03.
+\emph{With raw-data gradients, distribution saves time.} Unlike the Gram form
+(\cref{sec:exp-scaling}), the raw form costs time proportional to $n_k$: at $d=10^4$ a client needs
+83\,s for 13 rounds, the pooled run 320\,s.
+\emph{The competitors are more accurate where they run.} On the same instances with $d\le200$,
+FDBNL (tuned as in \cref{app:baseline}) reaches F1 0.93--0.98 and \exdbn{} 0.90--1.00, against
+0.85--0.97 for \feddbn; FDBNL needs 17\,min at $d=200$ and \exdbn{} reaches its 300\,s limit from
+$d=50$ on (MIP gap 21\% at $d=100$).
+\emph{Communication dominates.} A single-precision message has $md$ numbers, 0.8\,GB at $d=10^4$
+and 2\,GB at $d=16\,000$. Over a 100\,Mb/s link with 50\,ms latency, 13 rounds add 28 and 71\,min of
+communication to 1.4 and 5.5\,min of computation per client; sparse or compressed updates
+(\cref{app:comm}) are needed
+at this scale.
+\emph{The default budget fails with small clients.} With the budget of \cref{sec:experiments}
+(390 rounds of 100 local steps), $K=8$ drops to F1 0.58 at $d=100$, where each client has 125 rows
+for 200 regressors: between averagings, every client fits its own data (client drift). Few local
+steps per round are essential when $n_k<m$.
+
+\emph{A faster implementation computes the same iterations.} With $n_k<m$, a client's local
+iterates stay of the form $\Theta_0+M\circ(P\circ Z_k^\top C)$ with $C\in\mathbb{R}^{n_k\times d}$,
+which every masked, preconditioned Nesterov step preserves; the steps can then be computed with
+$n_k\times n_k$ kernels, $2n_k^2d$ flops instead of $4n_kmd$. Before a projection
+$Z_k(M\circ(P\circ Z_k^\top C))=K_kC-X_k\,\mathrm{diag}(P_X)\,\mathrm{diag}(X_k^\top C)$ with
+$K_k=Z_k\,\mathrm{diag}(P)Z_k^\top$; after it, with the order cut into blocks, the operator is a
+cumulative block kernel plus a within-block triangular correction, and the model is kept in the
+order's positions, where $W$ is triangular. This gives the same iterates (to $2\cdot10^{-15}$ in
+double precision) seven times faster: at $d=10^4$, 90\,s for $K=8$ and 12\,s per client instead
+of 632\,s and 83\,s, in 7.9\,GB; a factor of about 1.3 comes from a native build of PyTorch, the
+rest from the algorithm. \Cref{tab:laptop} uses the earlier implementation, \cref{app:comm} the
+faster one.
+
+\subsection{Reducing communication}
+\label{app:comm}
+The messages of \feddbn{} are highly compressible: clients hold the last global model, so a round
+need only carry changes (after a projection the server broadcasts the order, and every client
+applies its mask); and the networks are sparse while the messages are dense ($2\cdot10^8$ numbers
+at $d=10^4$ for about $3\cdot10^4$ true edges). We implemented, as options of the faster
+implementation:
+(i) a lossless encoding: no diagonal and, after a projection, only the entries the order allows;
+(ii) values in 16 or 8 bits (one scale per variable);
+(iii) sparse changes with error feedback \cite{seide2014onebit,stich2018sparsified,richtarik2021ef21}:
+every client sends its $16d$ changes of largest magnitude with 4-byte indices (or a bitmap, if
+smaller) and adds what it left out to its next message, and the server broadcasts the sum of the
+sparse changes (the threshold is estimated from a random sample of $2^{20}$ entries);
+(iv) a common support: at the projection the server fixes the $32d$ largest entries of the masked
+model and broadcasts them once, and later rounds exchange only the values on it, without indices;
+unlike per-client supports, which reveal where each client's large changes are, a common support
+can be summed by secure aggregation \cite{bonawitz2017secagg};
+(v) an exact refit on a support instead of the constrained rounds: given the order, least squares
+separates into one regression per variable; the server picks, for every variable, the $s$ candidate
+parents of largest $|\Theta|$ that the order allows, every client sends the Gram blocks
+$Z_S^\top Z_S$ and $Z_S^\top x_j$ ($s(s+1)/2+s$ numbers per variable, summed by secure aggregation),
+and the server solves the $d$ ridge-regularised systems (ridge $10^{-6}$ of the mean diagonal). This
+is the least-squares refit on the learned order (\cref{sec:exp-robust}) restricted to a support, $1.5\cdot10^6$ numbers at $d=10^4$
+instead of $m^2=4\cdot10^8$.
+With (i) alone, or (iii) with unbounded $k$, the iterates are unchanged (to $3\cdot10^{-16}$ in
+double precision). Communication is modelled as in \cref{tab:comm}, with the message sizes actually
+sent; computation is measured, including the encoding.
+
+\begin{table}[h]
+\centering
+\caption{Reducing communication on the laptop ensemble ($K=8$, mean over three instances per size,
+single precision on the laptop GPU). F1 and SHD at the oracle threshold; traffic per client in both
+directions over all rounds; compute: parallel time, including the encoding; LAN and WAN: compute
+plus modelled communication for (1\,ms, 1\,Gb/s) and (50\,ms, 100\,Mb/s). EF: error feedback;
+support: common support of $32d$ entries after the projection; refit: exact refit on 16 (last row:
+32) candidate parents per variable instead of the 10 constrained rounds.}
+\label{tab:commred}
+\small
+\begin{tabular}{@{}r l r r r r r r r@{}}
+\toprule
+$d$ & messages & rounds & F1 & SHD & traffic & compute & LAN & WAN \\
+\midrule
+1000 & dense & 13 & 0.930 & 304 & 208\,MB & 0.09\,s & 1.8\,s & 18.0\,s \\
+1000 & lossless (i) & 13 & 0.930 & 304 & 168\,MB & 0.11\,s & 1.5\,s & 14.9\,s \\
+1000 & 16-bit values & 13 & 0.930 & 302 & 84\,MB & 0.09\,s & 0.8\,s & 8.2\,s \\
+1000 & 8-bit values + EF & 13 & 0.930 & 302 & 42\,MB & 0.60\,s & 1.0\,s & 5.3\,s \\
+1000 & top $16d$, no EF & 13 & 0.930 & 389 & 9.7\,MB & 0.34\,s & 0.4\,s & 2.5\,s \\
+1000 & top $16d$ + EF & 13 & 0.934 & 320 & 10\,MB & 0.28\,s & 0.4\,s & 2.5\,s \\
+1000 & top $4d$ + EF & 13 & 0.882 & 609 & 3.4\,MB & 0.23\,s & 0.3\,s & 1.9\,s \\
+1000 & top $64d$ + EF & 13 & 0.950 & 232 & 31\,MB & 0.33\,s & 0.6\,s & 4.2\,s \\
+1000 & top $16d$ + EF, support & 13 & 0.956 & 177 & 5.2\,MB & 0.13\,s & 0.2\,s & 1.9\,s \\
+1000 & dense, refit & 4 & 0.939 & 253 & 49\,MB & 0.09\,s & 0.5\,s & 4.4\,s \\
+1000 & top $16d$ + EF, refit & 4 & 0.959 & 157 & 3.2\,MB & 0.12\,s & 0.2\,s & 0.9\,s \\
+\midrule
+$10^4$ & dense & 13 & 0.935 & 2611 & 20.8\,GB & 12.9\,s & 179\,s & 1678\,s \\
+$10^4$ & top $16d$ + EF, support & 13 & 0.973 & 1098 & 53\,MB & 21.7\,s & 22.2\,s & 27.4\,s \\
+$10^4$ & top $16d$ + EF, support, 8 bits & 13 & 0.973 & 1113 & 36\,MB & 27.5\,s & 27.9\,s & 31.8\,s \\
+$10^4$ & top $16d$ + EF, refit & 4 & 0.975 & 1006 & 34\,MB & 11.1\,s & 11.4\,s & 14.3\,s \\
+$10^4$ & same, 3 rounds ($2\times20$ steps), refit on 32 & 3 & 0.962 & 1510 & 41\,MB & 6.8\,s & 7.1\,s & 10.5\,s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Results} (\cref{tab:commred}).
+\emph{Communication stops being the bottleneck.} At $d=10^4$, three rounds of sparse changes with
+error feedback followed by the refit move 34\,MB per client instead of 20.8\,GB (600 times less) and
+take 14\,s on the WAN instead of 28\,min (11\,s instead of 3\,min on the LAN); with three rounds,
+10.5\,s. Computation is then the larger part of the time.
+\emph{Accuracy rises,} from F1 0.935 to 0.975 and from SHD 2611 to 1006 at $d=10^4$ (all three
+instances within 0.002 in F1), because the sparse changes, the support and the refit restrict
+clients with $n_k<m$ to a few candidate parents per variable. Without error feedback, F1 holds but
+the SHD grows (389 vs.\ 304 at $d=1000$). The ensemble is sparse and favours the method; on dense
+graphs, 16 candidate parents per variable would cut true edges. The refit alone, with dense rounds,
+gains less (F1 0.939 at $d=1000$).
+\emph{Indices cost more than values:} a sparse message pays 4 bytes per index and 1--2 per value,
+so fewer bits pay off only on a common support; at $d=10^4$, 8-bit values there halve the traffic
+but cost more computation than they save.
+\emph{Compression is not free:} the selection and the residuals cost about 0.7\,s per client and
+round at $d=10^4$, and error feedback keeps a model-sized residual per client (0.8\,GB at $d=10^4$),
+which triples the memory when all clients are simulated on one laptop.
+\emph{Limits:} each client is given its own link of the stated bandwidth; the server's link and the
+rounds of key agreement of secure aggregation are not modelled. The refit sends Gram blocks, which
+secure aggregation sums to those of the pooled data, as in \cref{prop:gram}; without it they would
+reveal more than the model changes.
+

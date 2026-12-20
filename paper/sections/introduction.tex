@@ -23,8 +23,8 @@ their own patients, banks hold their own exposures (the credit default swap appl
 \citet{rytir2025exdbn} is of this kind), and pooling the data is ruled out by regulation or
 competition. Federated learning \citep{mcmahan2017fedavg,kairouz2021advances} addresses this
 by exchanging models instead of data. Federated structure learning has been studied for
-static DAGs \citep{ng2022federated,gao2023feddag,li2024fedcdh}, but to our knowledge not for
-DBNs, and the following question has not been quantified: \emph{how much statistical accuracy
+static DAGs \citep{ng2022federated,gao2023feddag,li2024fedcdh} and, by ADMM, for DBNs
+\citep{chen2024fdbn}, but the following question has not been quantified: \emph{how much statistical accuracy
 does one give up by learning a DBN in a federated, first-order fashion, rather than by solving
 the exact MIP on pooled data, and what does one gain in scalability?} We call the loss of
 accuracy the \emph{price of federation}.
@@ -52,6 +52,6 @@ accuracy the \emph{price of federation}.
   close to useless. Parallel branch-and-bound has historically scaled poorly
   \citep{shinano2010parascip,koch2012million,bernalneira2024survey}.
   \item We measure the price of federation on \exdbn's own benchmark, with \exdbn's generator,
-  parameter grid and evaluation code, and report scalability to $d=1000$ variables
-  (\cref{sec:experiments}).
+  parameter grid and evaluation code, and report scalability to $d=1000$ variables, and to
+  $d=16\,000$ on one laptop (\cref{sec:experiments}).
 \end{enumerate}

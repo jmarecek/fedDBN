@@ -35,25 +35,31 @@ is a projected gradient step onto $\mathcal{S}_\pi$.
 \caption{\feddbn{} (server view). $K=1$ gives centralised \psidbn.}
 \label{alg:feddbn}
 \begin{algorithmic}[1]
-\Require clients $k=1..K$ with local data; epochs $E$; rounds $R_u$ (before projection), $R_c$ (after); local steps $T$
-\State $\Theta\gets 0$, \quad $M\gets M_0$ \Comment{$M_0$: only $\operatorname{diag}(W)=0$}
-\For{$e=1,\dots,E$}
-  \For{$r=1,\dots,R_u$} \quad $\Theta\gets \textsc{Round}(\Theta, M_0)$ \EndFor
-  \State $\pi\gets\textsc{PsiDagOrder}(W(\Theta))$; \quad $M\gets M_\pi$; \quad $\Theta\gets\Theta\circ M$
-     \Comment{data-free, at the server}
-  \For{$r=1,\dots,R_c$} \quad $\Theta\gets \textsc{Round}(\Theta, M)$ \EndFor
-  \State $\ell_e\gets\sum_k \frac{n_k}{n} f_k(\Theta)$ \Comment{one scalar per client}
-  \State keep $(\Theta,\pi)$ if $\ell_e$ is the smallest so far
-\EndFor
-\State \Return best $(W, A_1,\dots,A_p)$, then threshold $|\cdot|$
-\Statex
-\Function{Round}{$\Theta, M$} \Comment{one communication round}
-  \State broadcast $(\Theta, M)$ \Comment{$md$ floats; $M$ is encoded by $\pi$, $d$ integers}
-  \For{each client $k$ \textbf{in parallel}}
-     \State $\Theta_k\gets\Theta$; run $T$ steps of masked, preconditioned Nesterov gradient descent on $f_k$
-  \EndFor
-  \State \Return $\big(\sum_k \frac{n_k}{n}\Theta_k\big)\circ M$ \Comment{$md$ floats from each client}
-\EndFunction
+\REQUIRE clients $k=1..K$ with local data; epochs $E$; rounds $R_u$ (before projection), $R_c$ (after); local steps $T$
+\STATE $\Theta\gets 0$, \quad $M\gets M_0$ \COMMENT{$M_0$: only $\operatorname{diag}(W)=0$}
+\FOR{$e=1,\dots,E$}
+  \FOR{$r=1,\dots,R_u$}
+    \STATE $\Theta\gets \textsc{Round}(\Theta, M_0)$
+  \ENDFOR
+  \STATE $\pi\gets\textsc{PsiDagOrder}(W(\Theta))$; \quad $M\gets M_\pi$; \quad $\Theta\gets\Theta\circ M$
+     \COMMENT{data-free, at the server}
+  \FOR{$r=1,\dots,R_c$}
+    \STATE $\Theta\gets \textsc{Round}(\Theta, M)$
+  \ENDFOR
+  \STATE $\ell_e\gets\sum_k \frac{n_k}{n} f_k(\Theta)$ \COMMENT{one scalar per client}
+  \STATE keep $(\Theta,\pi)$ if $\ell_e$ is the smallest so far
+\ENDFOR
+\STATE \textbf{return} best $(W, A_1,\dots,A_p)$, then threshold $|\cdot|$
+\end{algorithmic}
+\vskip 4pt
+\textbf{function} $\textsc{Round}(\Theta, M)$ \hfill$\triangleright$ one communication round
+\begin{algorithmic}[1]
+  \setcounter{ALC@line}{11}
+  \STATE broadcast $(\Theta, M)$ \COMMENT{$md$ floats; $M$ is encoded by $\pi$, $d$ integers}
+  \FORALL{clients $k$ \textbf{in parallel}}
+     \STATE $\Theta_k\gets\Theta$; run $T$ steps of masked, preconditioned Nesterov gradient descent on $f_k$
+  \ENDFOR
+  \STATE \textbf{return} $\big(\sum_k \frac{n_k}{n}\Theta_k\big)\circ M$ \COMMENT{$md$ floats from each client}
 \end{algorithmic}
 \end{algorithm}
 

@@ -1,24 +1,61 @@
-\documentclass[10pt]{article}
-\usepackage{tmlr}
-% For a de-anonymised preprint use: \usepackage[preprint]{tmlr}
+%%%%%%%% fedDBN -- ICML 2027 submission (style files: icml2027.zip from icml.cc) %%%%%%%%
 
-\usepackage[utf8]{inputenc}
-\usepackage{amsmath,amssymb,amsthm}
-\usepackage{booktabs}
-\usepackage{multirow}
+\documentclass{article}
+
+% Recommended, but optional, packages for figures and better typesetting:
+\usepackage{microtype}
 \usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs} % for professional tables
+\usepackage{multirow}
 \usepackage{xcolor}
-\usepackage{algorithm}
-\usepackage{algpseudocode}
+
+% hyperref makes hyperlinks in the resulting PDF.
+% If your build breaks (sometimes temporarily if a hyperlink spans a page)
+% please comment out the following usepackage line and replace
+% \usepackage{icml2027} with \usepackage[nohyperref]{icml2027} above.
 \usepackage{hyperref}
-\usepackage{url}
-\usepackage{cleveref}
-\setlength{\belowcaptionskip}{4pt}  % tables have captions above
 
-\newtheorem{proposition}{Proposition}
-\newtheorem{definition}{Definition}
-\newtheorem{remark}{Remark}
+% Attempt to make hyperref and algorithmic work together better:
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
 
+% Use the following line for the initial blind version submitted for review:
+\usepackage{icml2027}
+
+% For preprint, use
+% \usepackage[preprint]{icml2027}
+
+% If accepted, instead use the following line for the camera-ready submission:
+% \usepackage[accepted]{icml2027}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+
+% Pseudocode: icml2027.sty loads the kit's algorithm.sty and algorithmic.sty.
+
+% if you use cleveref..
+\usepackage[capitalize,noabbrev]{cleveref}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% THEOREMS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Separate counters, so that cleveref names each environment correctly.
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}{Proposition}[section]
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{corollary}{Corollary}[section]
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{assumption}{Assumption}[section]
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}[section]
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% MACROS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\E}{\mathbb{E}}
 \newcommand{\shd}{\mathrm{SHD}}
@@ -28,16 +65,37 @@
 \newcommand{\exdbn}{ExDBN}
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 
-\title{fedDBN: Federated Learning of Dynamic Bayesian Networks\\and the Price of Federation}
-
-\author{\name Anonymous authors \\ \addr Paper under double-blind review}
-
-\def\month{MM}
-\def\year{YYYY}
-\def\openreview{\url{https://openreview.net/forum?id=XXXX}}
+% The \icmltitle you define below is probably too long as a header.
+% Therefore, a short form for the running title is supplied here:
+\icmltitlerunning{fedDBN: Federated Learning of DBNs and the Price of Federation}
 
 \begin{document}
-\maketitle
+
+\twocolumn[
+  \icmltitle{fedDBN: Federated Learning of Dynamic Bayesian Networks\\
+    and the Price of Federation}
+
+  % Author information is removed automatically in the blind submission version
+  % (no [accepted] option). TODO before the camera-ready version: the real authors,
+  % affiliations and corresponding author.
+  \begin{icmlauthorlist}
+    \icmlauthor{Firstname1 Lastname1}{aff1}
+    \icmlauthor{Firstname2 Lastname2}{aff1}
+  \end{icmlauthorlist}
+
+  \icmlaffiliation{aff1}{Department, University, City, Country}
+
+  \icmlcorrespondingauthor{Firstname1 Lastname1}{first1.last1@example.org}
+
+  % Keywords populate the PDF metadata only.
+  \icmlkeywords{Federated learning, causal discovery, dynamic Bayesian networks,
+    structure learning, mixed-integer programming, ICML}
+
+  \vskip 0.3in
+]
+
+% Use ONE of the following lines. DO NOT remove the command.
+\printAffiliationsAndNotice{}  % no special notice (required even if empty)
 
 \begin{abstract}
 \input{sections/abstract}
@@ -51,11 +109,35 @@
 \input{sections/experiments}
 \input{sections/discussion}
 
-\bibliography{references}
-\bibliographystyle{tmlr}
+% Acknowledgements should only appear in the accepted version.
 
+\section*{Impact Statement}
+
+This paper presents work whose goal is to advance the field of Machine Learning, specifically
+causal structure learning from time series that are distributed across several parties, such as
+hospitals holding the records of their own patients or banks holding their own exposures, which
+cannot pool their data. Federated learning keeps the raw data with each party, but it
+does not by itself guarantee privacy: the exchanged model iterates, and in particular the pooled
+Gram matrix used by the exact method, carry information about the local data. Deployments on
+personal data should therefore add secure aggregation or differential privacy and comply with the
+applicable data-protection law. Learned graphs are statistical summaries under the assumptions of
+the model and should not be read as causal conclusions about individuals without domain expertise.
+
+\section*{AI Use Statement}
+
+Anthropic models have been used in the preparation of the manuscript.
+
+\bibliography{references}
+\bibliographystyle{icml2027}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% APPENDIX
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
 \appendix
+\onecolumn
 \crefalias{section}{appendix}
 \input{sections/appendix}
+\input{sections/appendix_additional}
 
 \end{document}

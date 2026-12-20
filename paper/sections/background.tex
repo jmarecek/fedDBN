@@ -8,8 +8,10 @@ $Z=[X, Y_1,\dots,Y_p]\in\R^{n\times m}$ with $m=d(p+1)$ and
 $\Theta=[W; A_1;\dots;A_p]\in\R^{m\times d}$. The least-squares score is
 \begin{equation}
   \label{eq:loss}
-  f(\Theta) = \frac{1}{2n}\,\|X - Z\Theta\|_F^2 ,
-  \qquad \text{subject to } W \in \mathcal{D},\ \operatorname{diag}(W)=0,
+  \begin{aligned}
+  f(\Theta) &= \frac{1}{2n}\,\|X - Z\Theta\|_F^2 ,\\
+  &\text{subject to } W \in \mathcal{D},\ \operatorname{diag}(W)=0,
+  \end{aligned}
 \end{equation}
 where $\mathcal{D}$ is the set of weighted adjacency matrices of DAGs. DYNOTEARS
 \citep{pamfil2020dynotears} replaces $W\in\mathcal{D}$ by the smooth NOTEARS constraint
@@ -41,8 +43,10 @@ nodes.
 \paragraph{Federated structure learning.}
 NOTEARS-ADMM \citep{ng2022federated} splits the NOTEARS problem across clients by ADMM.
 FedDAG \citep{gao2023feddag} shares only the graph-structure part of local models, and FedCDH
-\citep{li2024fedcdh} handles heterogeneous clients with constraint-based tests. All of these
-learn static DAGs. Federated averaging \citep{mcmahan2017fedavg} with several local steps
+\citep{li2024fedcdh} handles heterogeneous clients with constraint-based tests; FedPC
+\citep{huang2023fedpc} and PERI \citep{mian2023regrets} federate PC and greedy equivalence
+search. All of these learn static DAGs. For time series, \citet{mohanty2025fedgc} federate
+Granger causality, and \citet{chen2024fdbn} learn DBNs by ADMM. Federated averaging \citep{mcmahan2017fedavg} with several local steps
 suffers from client drift on heterogeneous data \citep{karimireddy2020scaffold}.
 Asynchronous variants with bounded delays are analysed by \citet{lian2015async}.
 

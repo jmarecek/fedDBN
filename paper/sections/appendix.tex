@@ -51,3 +51,56 @@ $|$weights$|$. F1 is the standard entrywise F1 on the stacked support $[W;A_1;\d
 reversed edge counts as one false positive and one false negative. \exdbn's SHD charges
 $\tfrac12$ for a reversed pair and, for the lag matrices, compares unordered pairs
 $\{i,j\}$, $i>j$, so self-lag entries are not part of the SHD.
+
+\section{Full results}
+\label{app:tables}
+
+This appendix gives the per-instance results of the \exdbn{} benchmark (\cref{tab:main}), the
+effect of communication on accuracy and the wall-clock time model of \cref{sec:exp-comm}
+(\cref{fig:delay,tab:comm}), and the scaling experiment of
+\cref{fig:scaling} in numbers (\cref{tab:scaling}).
+
+\begin{table}[h]
+\centering
+\caption{\exdbn{} benchmark: mean over seeds (5, or 4 where \exdbn's generator gave up). \exdbn{}
+on pooled data (SHD, F1, final MIP gap after 120\,s) against \feddbn{} with $K$ clients
+($K=1$ is centralised \psidbn). ``edges'' is the number of true edges in $W$ and $A$.}
+\label{tab:main}
+\small
+\input{tables/main}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/delay}
+\caption{Effect of communication on accuracy ($K=4$ clients, ER3-p1 and SF3-p1, $n=1000$,
+mean $\pm$ s.e.m.\ over 10 instances per $d$). (a)~Bounded-delay asynchrony: each client
+starts from a model up to $S$ rounds old. (b)~Synchronous \feddbn{} with a budget of
+$R$ communication rounds, obtained by varying the number of epochs.}
+\label{fig:delay}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{Wall-clock time model \eqref{eq:wallclock} [s]: measured parallel compute time plus
+$R(2\ell+16md/\beta)$ for networks with (latency $\ell$, bandwidth $\beta$) = datacentre
+(0.1\,ms, 10\,Gb/s), LAN (1\,ms, 1\,Gb/s), WAN (50\,ms, 100\,Mb/s) and cross-continent
+(150\,ms, 20\,Mb/s).}
+\label{tab:comm}
+\small
+\input{tables/comm}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Scaling, mean over three seeds (one for $K=8$ at $d=1000$). ``edges'' counts the
+true edges in $W$ and $A$. \feddbn{} times are parallel times. \exdbn{} in the Gram form has
+a 120\,s limit and four threads. A gap $\gg1$ means that the dual bound is still the trivial
+one implied by $|w|\le M$. ``build'' is the time to construct the Gram-form model, and
+``orig.'' is the original formulation, with its total time including model building.
+$^\dagger$Seed 0 only.}
+\label{tab:scaling}
+\small
+\setlength{\tabcolsep}{4pt}
+\input{tables/scaling}
+\end{table}
